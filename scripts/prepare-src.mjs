@@ -39,14 +39,11 @@ function patchFile(filePath) {
 
   // 1. Replace `import { feature } from 'bun:bundle'` / `"bun:bundle"`
   if (src.includes("from 'bun:bundle'") || src.includes('from "bun:bundle"')) {
+    // The shared stubs directory is a sibling of src, including for nested modules.
+    const stub = path.relative(path.dirname(filePath), path.join(ROOT, 'stubs', 'bun-bundle.js'))
+      .split(path.sep).join('/')
     src = src.replace(/import\s*\{\s*feature\s*\}\s*from\s*['"]bun:bundle['"]/g,
-      "import { feature } from '../stubs/bun-bundle.js'")
-    // Fix relative depth based on file location
-    const rel = path.relative(SRC, path.dirname(filePath))
-    const depth = rel ? '../'.repeat(rel.split('/').length) : ''
-    if (depth) {
-      src = src.replace("from '../stubs/bun-bundle.js'", `from '${depth}stubs/bun-bundle.js'`)
-    }
+      () => `import { feature } from '${stub}'`)
     changed = true
   }
 
